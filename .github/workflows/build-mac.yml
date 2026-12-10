@@ -1,0 +1,38 @@
+name: Build Mac DMG
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Giải nén file zip (nếu có)
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do unzip -o -q "$z" -d _src; done
+
+      - name: Build app và DMG
+        run: |
+          B=$(find . -name build.sh -not -path "./.git/*" -not -path "*/__MACOSX/*" | head -1)
+          if [ -z "$B" ]; then echo "Không tìm thấy build.sh"; exit 1; fi
+          chmod +x "$B"
+          "$B"
+          cp "$(dirname "$B")/dist/KhoTroChoi.dmg" ./KhoTroChoi.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KhoTroChoi-dmg
+          path: KhoTroChoi.dmg
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mac-${{ github.run_number }}
+          name: "Kho Trò Chơi cho Mac - bản ${{ github.run_number }}"
+          files: KhoTroChoi.dmg
